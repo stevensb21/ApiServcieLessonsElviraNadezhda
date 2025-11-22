@@ -213,11 +213,11 @@ if __name__ == '__main__':
     try:
         init_db()
         print('='*60)
-        print('Сервер запущен на http://localhost:5000')
-        print('API доступен по адресу http://localhost:5000/api/licenses')
-        print('Веб-интерфейс доступен по адресу http://localhost:5000/')
+        print('Сервер запущен на http://0.0.0.0:5000')
+        print('API доступен по адресу http://0.0.0.0:5000/api/licenses')
+        print('Веб-интерфейс доступен по адресу http://0.0.0.0:5000/')
         print('='*60)
-        app.run(debug=True, port=5000, host='127.0.0.1')
+        app.run(debug=True, port=5000, host='0.0.0.0')
     except Exception as e:
         print(f'Ошибка запуска сервера: {e}')
 
