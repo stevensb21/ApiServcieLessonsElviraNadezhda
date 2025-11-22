@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление водительскими правами - API обучение</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #38a169;
+        }
+        
+        .btn-danger {
+            background: #f56565;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #e53e3e;
+        }
+        
+        .btn-warning {
+            background: #ed8936;
+            color: white;
+        }
+        
+        .btn-warning:hover {
+            background: #dd6b20;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        th {
+            background: #f7fafc;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        
+        tr:hover {
+            background: #f7fafc;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .close {
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .close:hover {
+            color: #333;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        .alert-success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        
+        .alert-error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+        
+        .api-info {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <h1>🚗 Управление водительскими правами</h1>
+            
+            <div class="card">
+                <div class="api-info">
+                    <strong>API Endpoints:</strong><br>
+                    GET /api/licenses - получить все<br>
+                    GET /api/licenses/:id - получить одно<br>
+                    POST /api/licenses - создать<br>
+                    PUT /api/licenses/:id - обновить<br>
+                    DELETE /api/licenses/:id - удалить
+                </div>
+                
+                <button class="btn btn-primary" @click="loadLicenses">🔄 Обновить список</button>
+                <button class="btn btn-success" @click="openCreateModal">➕ Добавить новое удостоверение</button>
+                
+                <div v-if="message" :class="['alert', messageType === 'success' ? 'alert-success' : 'alert-error']">
+                    {{ message }}
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Список водительских прав</h2>
+                <div v-if="loading">Загрузка...</div>
+                <div v-else-if="licenses.length === 0" class="empty-state">
+                    Нет данных. Добавьте первое водительское удостоверение.
+                </div>
+                <table v-else>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>ФИО</th>
+                            <th>Дата рождения</th>
+                            <th>Категории</th>
+                            <th>Дата выдачи</th>
+                            <th>Номер прав</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="license in licenses" :key="license.id">
+                            <td>{{ license.id }}</td>
+                            <td>{{ license.full_name }}</td>
+                            <td>{{ license.birth_date }}</td>
+                            <td>{{ license.categories }}</td>
+                            <td>{{ license.issue_date || '-' }}</td>
+                            <td>{{ license.license_number || '-' }}</td>
+                            <td>
+                                <button class="btn btn-warning" @click="openEditModal(license)">✏️ Редактировать</button>
+                                <button class="btn btn-danger" @click="deleteLicense(license.id)">🗑️ Удалить</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Modal для создания/редактирования -->
+        <div class="modal" :class="{ active: showModal }" @click.self="closeModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>{{ editingLicense ? 'Редактировать удостоверение' : 'Добавить новое удостоверение' }}</h2>
+                    <span class="close" @click="closeModal">&times;</span>
+                </div>
+                
+                <form @submit.prevent="saveLicense">
+                    <div class="form-group">
+                        <label>ФИО *</label>
+                        <input v-model="form.fullName" required placeholder="Иванов Иван Иванович">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Дата рождения *</label>
+                        <input type="date" v-model="form.birthDate" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Категории *</label>
+                        <input v-model="form.categories" required placeholder="A, B, C (через запятую)">
+                        <small style="color: #718096;">Пример: A, B, C или B</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Дата выдачи</label>
+                        <input type="date" v-model="form.issueDate" placeholder="Необязательно">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Номер прав</label>
+                        <input v-model="form.licenseNumber" placeholder="Необязательно">
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <button type="submit" class="btn btn-success">💾 Сохранить</button>
+                        <button type="button" class="btn btn-primary" @click="closeModal">❌ Отмена</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        
+        createApp({
+            data() {
+                return {
+                    licenses: [],
+                    loading: false,
+                    showModal: false,
+                    editingLicense: null,
+                    message: '',
+                    messageType: 'success',
+                    form: {
+                        fullName: '',
+                        birthDate: '',
+                        categories: '',
+                        issueDate: '',
+                        licenseNumber: ''
+                    },
+                    apiUrl: 'http://localhost:5000/api/licenses'
+                };
+            },
+            mounted() {
+                this.loadLicenses();
+            },
+            methods: {
+                async loadLicenses() {
+                    this.loading = true;
+                    try {
+                        const response = await fetch(this.apiUrl);
+                        const result = await response.json();
+                        this.licenses = result.data || [];
+                    } catch (error) {
+                        this.showMessage('Ошибка загрузки данных: ' + error.message, 'error');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                
+                openCreateModal() {
+                    this.editingLicense = null;
+                    this.form = {
+                        fullName: '',
+                        birthDate: '',
+                        categories: '',
+                        issueDate: '',
+                        licenseNumber: ''
+                    };
+                    this.showModal = true;
+                },
+                
+                openEditModal(license) {
+                    this.editingLicense = license;
+                    this.form = {
+                        fullName: license.full_name,
+                        birthDate: license.birth_date,
+                        categories: license.categories,
+                        issueDate: license.issue_date || '',
+                        licenseNumber: license.license_number || ''
+                    };
+                    this.showModal = true;
+                },
+                
+                closeModal() {
+                    this.showModal = false;
+                    this.editingLicense = null;
+                },
+                
+                async saveLicense() {
+                    try {
+                        const url = this.editingLicense 
+                            ? `${this.apiUrl}/${this.editingLicense.id}`
+                            : this.apiUrl;
+                        
+                        const method = this.editingLicense ? 'PUT' : 'POST';
+                        
+                        const response = await fetch(url, {
+                            method: method,
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                fullName: this.form.fullName,
+                                birthDate: this.form.birthDate,
+                                categories: this.form.categories,
+                                issueDate: this.form.issueDate || null,
+                                licenseNumber: this.form.licenseNumber || null
+                            })
+                        });
+                        
+                        const result = await response.json();
+                        
+                        if (response.ok) {
+                            this.showMessage(result.message || 'Успешно сохранено!', 'success');
+                            this.closeModal();
+                            this.loadLicenses();
+                        } else {
+                            this.showMessage(result.error || 'Ошибка сохранения', 'error');
+                        }
+                    } catch (error) {
+                        this.showMessage('Ошибка: ' + error.message, 'error');
+                    }
+                },
+                
+                async deleteLicense(id) {
+                    if (!confirm('Вы уверены, что хотите удалить это удостоверение?')) {
+                        return;
+                    }
+                    
+                    try {
+                        const response = await fetch(`${this.apiUrl}/${id}`, {
+                            method: 'DELETE'
+                        });
+                        
+                        const result = await response.json();
+                        
+                        if (response.ok) {
+                            this.showMessage(result.message || 'Успешно удалено!', 'success');
+                            this.loadLicenses();
+                        } else {
+                            this.showMessage(result.error || 'Ошибка удаления', 'error');
+                        }
+                    } catch (error) {
+                        this.showMessage('Ошибка: ' + error.message, 'error');
+                    }
+                },
+                
+                showMessage(text, type = 'success') {
+                    this.message = text;
+                    this.messageType = type;
+                    setTimeout(() => {
+                        this.message = '';
+                    }, 3000);
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
+
